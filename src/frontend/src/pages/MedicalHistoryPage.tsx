@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ProgressStepper } from "../components/ProgressStepper";
 import { QuestionCard } from "../components/QuestionCard";
+import { TTSButton } from "../components/TTSButton";
 import { useTriage } from "../context/TriageContext";
 import { t } from "../translations";
 
@@ -13,7 +14,6 @@ export function MedicalHistoryPage() {
   const [conditions, setConditions] = useState<string[]>([]);
   const [medications, setMedications] = useState<string[]>([]);
   const [allergies, setAllergies] = useState<string[]>([]);
-  const [procedures, setProcedures] = useState<string[]>([]);
 
   const toggle = (
     list: string[],
@@ -34,13 +34,13 @@ export function MedicalHistoryPage() {
     selected: string[];
     onToggle: (k: string) => void;
   }) => (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-4">
       {items.map((item) => (
         <button
           type="button"
           key={item.key}
           onClick={() => onToggle(item.key)}
-          className={`min-h-[52px] rounded-xl border font-medium text-sm px-3 py-2 transition-all active:scale-95 ${
+          className={`min-h-[60px] rounded-2xl border font-medium text-base px-3 py-3 transition-all active:scale-95 ${
             selected.includes(item.key)
               ? "bg-primary border-primary text-primary-foreground shadow-md"
               : "bg-card border-border text-foreground hover:border-primary/50 hover:bg-accent"
@@ -80,22 +80,15 @@ export function MedicalHistoryPage() {
     { key: "none", label: t(lang, "allergy_none") },
   ];
 
-  const procedureItems = [
-    { key: "Heart Surgery", label: t(lang, "proc_heart") },
-    { key: "Back Surgery", label: t(lang, "proc_back") },
-    { key: "Joint Replacement", label: t(lang, "proc_joint") },
-    { key: "none", label: t(lang, "proc_none") },
-  ];
-
   const continueSection = () => {
-    if (section < 3) {
+    if (section < 2) {
       setSection(section + 1);
     } else {
       setMedicalHistory({
         conditions: conditions.filter((x) => x !== "none"),
         medications: medications.filter((x) => x !== "none"),
         allergies: allergies.filter((x) => x !== "none"),
-        pastProcedures: procedures.filter((x) => x !== "none"),
+        pastProcedures: [],
       });
       navigate("/vitals");
     }
@@ -120,33 +113,36 @@ export function MedicalHistoryPage() {
       selected: allergies,
       onToggle: (k: string) => toggle(allergies, setAllergies, k),
     },
-    {
-      question: t(lang, "procedures_question"),
-      items: procedureItems,
-      selected: procedures,
-      onToggle: (k: string) => toggle(procedures, setProcedures, k),
-    },
   ];
 
   const current = sections[section];
+
+  const pageTexts = [
+    t(lang, "page_medical_history"),
+    current.question,
+    ...current.items.map((i) => i.label),
+  ];
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <ProgressStepper currentStep={3} />
       <div className="px-5 pb-8 max-w-xl mx-auto w-full">
-        <h1 className="text-2xl font-extrabold text-foreground mt-6 mb-1 text-center">
-          {t(lang, "page_medical_history")}
-        </h1>
-        <p className="text-xs text-muted-foreground text-center mb-4">
+        <div className="flex items-center justify-between mt-6 mb-1">
+          <h1 className="text-2xl font-extrabold text-foreground text-center flex-1">
+            {t(lang, "page_medical_history")}
+          </h1>
+          <TTSButton texts={pageTexts} lang={lang} />
+        </div>
+        <p className="text-sm text-muted-foreground text-center mb-5">
           {t(lang, "select_all_that_apply")}
         </p>
 
         {/* Sub-progress dots */}
         <div className="flex justify-center gap-2 mb-5">
-          {[0, 1, 2, 3].map((i) => (
+          {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className={`h-1.5 rounded-full transition-all ${
+              className={`h-2 rounded-full transition-all ${
                 i < section
                   ? "bg-primary w-8"
                   : i === section
@@ -170,7 +166,7 @@ export function MedicalHistoryPage() {
             <button
               type="button"
               onClick={() => setSection(section - 1)}
-              className="flex-1 h-12 rounded-full border border-primary text-primary font-bold hover:bg-secondary transition-all"
+              className="flex-1 h-14 rounded-full border border-primary text-primary font-bold text-base hover:bg-secondary transition-all"
             >
               {t(lang, "back")}
             </button>
@@ -178,9 +174,9 @@ export function MedicalHistoryPage() {
           <button
             type="button"
             onClick={continueSection}
-            className="flex-1 h-12 rounded-full bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-all active:scale-95"
+            className="flex-1 h-14 rounded-full bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-all active:scale-95"
           >
-            {section < 3 ? t(lang, "next") : t(lang, "continue_btn")}
+            {section < 2 ? t(lang, "next") : t(lang, "continue_btn")}
           </button>
         </div>
       </div>

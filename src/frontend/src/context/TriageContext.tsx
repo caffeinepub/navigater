@@ -1,5 +1,7 @@
 import type React from "react";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+
+export type FontSize = "normal" | "large" | "xlarge";
 
 export interface TriageState {
   language: string;
@@ -21,11 +23,16 @@ export interface TriageState {
   redFlags: string[];
   bodyPart: string;
   symptoms: [string, string][];
+  symptomDescription?: string;
+  additionalInfo?: string;
+  otherCauseDescription?: string;
+  didAnythingHappenToday?: string;
   triageResult: {
     zone: "red" | "yellow" | "green";
     explanation: string;
     advice: string[];
   } | null;
+  fontSize: FontSize;
 }
 
 const defaultState: TriageState = {
@@ -48,7 +55,12 @@ const defaultState: TriageState = {
   redFlags: [],
   bodyPart: "",
   symptoms: [],
+  symptomDescription: "",
+  additionalInfo: "",
+  otherCauseDescription: "",
+  didAnythingHappenToday: "",
   triageResult: null,
+  fontSize: "normal",
 };
 
 interface TriageContextType {
@@ -63,14 +75,43 @@ interface TriageContextType {
   setBodyPart: (bp: string) => void;
   setSymptoms: (s: [string, string][]) => void;
   addSymptom: (key: string, value: string) => void;
+  setSymptomDescription: (v: string) => void;
+  setAdditionalInfo: (v: string) => void;
+  setOtherCauseDescription: (v: string) => void;
+  setDidAnythingHappenToday: (v: string) => void;
   setTriageResult: (r: TriageState["triageResult"]) => void;
+  setFontSize: (size: FontSize) => void;
   resetSession: () => void;
 }
 
 const TriageContext = createContext<TriageContextType | null>(null);
 
+// Apply font size class to root element
+function applyFontSize(size: FontSize) {
+  const root = document.documentElement;
+  root.classList.remove(
+    "font-size-normal",
+    "font-size-large",
+    "font-size-xlarge",
+  );
+  root.classList.add(`font-size-${size}`);
+}
+
 export function TriageProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<TriageState>(defaultState);
+  const saved =
+    typeof window !== "undefined"
+      ? localStorage.getItem("navigatER_fontSize")
+      : null;
+  const initFontSize: FontSize = (saved as FontSize) ?? "normal";
+
+  const [state, setState] = useState<TriageState>({
+    ...defaultState,
+    fontSize: initFontSize,
+  });
+
+  useEffect(() => {
+    applyFontSize(state.fontSize);
+  }, [state.fontSize]);
 
   const update = (partial: Partial<TriageState>) =>
     setState((s) => ({ ...s, ...partial }));
@@ -95,8 +136,20 @@ export function TriageProvider({ children }: { children: React.ReactNode }) {
             ...s,
             symptoms: [...s.symptoms.filter(([k]) => k !== key), [key, value]],
           })),
+        setSymptomDescription: (symptomDescription) =>
+          update({ symptomDescription }),
+        setAdditionalInfo: (additionalInfo) => update({ additionalInfo }),
+        setOtherCauseDescription: (otherCauseDescription) =>
+          update({ otherCauseDescription }),
+        setDidAnythingHappenToday: (didAnythingHappenToday) =>
+          update({ didAnythingHappenToday }),
         setTriageResult: (triageResult) => update({ triageResult }),
-        resetSession: () => setState(defaultState),
+        setFontSize: (fontSize) => {
+          localStorage.setItem("navigatER_fontSize", fontSize);
+          update({ fontSize });
+        },
+        resetSession: () =>
+          setState({ ...defaultState, fontSize: state.fontSize }),
       }}
     >
       {children}

@@ -14,6 +14,7 @@ export interface TriageInput {
     pastProcedures: string[];
   };
   bodyPart: string;
+  ageRange?: string;
 }
 
 export interface TriageResult {
@@ -22,16 +23,20 @@ export interface TriageResult {
   advice: string[];
 }
 
+const ELDERLY_AGE_KEYS = ["70plus", "65_74", "75_84", "85plus"];
+
 function getSymptom(symptoms: [string, string][], key: string): string {
   return symptoms.find(([k]) => k === key)?.[1] ?? "";
 }
 
 export function calculateTriage(input: TriageInput): TriageResult {
-  const { redFlags, symptoms, vitals, medicalHistory, bodyPart } = input;
+  const { redFlags, symptoms, vitals, medicalHistory, bodyPart, ageRange } =
+    input;
+
+  const isElderly = !!ageRange && ELDERLY_AGE_KEYS.includes(ageRange);
 
   const pain = Number.parseInt(getSymptom(symptoms, "pain_scale") || "0", 10);
   const movement = getSymptom(symptoms, "movement");
-  // cause is available for future use
   const confused = getSymptom(symptoms, "feel_confused") === "yes";
   const neckStiff = getSymptom(symptoms, "neck_stiff") === "yes";
   const chestTight = getSymptom(symptoms, "chest_tight") === "yes";
@@ -45,24 +50,36 @@ export function calculateTriage(input: TriageInput): TriageResult {
   const hasDiabetes = medicalHistory.conditions.includes("Diabetes");
   const onBloodThinners = medicalHistory.medications.includes("Blood Thinners");
 
+  // A "concerning other symptom" means the user answered yes to at least one
+  // body-part-specific question (swelling, numbness, stiffness, etc.).
+  // We derive this by checking all symptom answers (excluding universal questions)
+  // for at least one "yes".
+  const universalKeys = new Set(["pain_scale", "movement", "cause"]);
+  const hasBodyPartConcern = symptoms.some(
+    ([k, v]) => !universalKeys.has(k) && v === "yes",
+  );
+
   const reasons: string[] = [];
 
-  // RED ZONE checks
+  // ── RED ZONE ─────────────────────────────────────────────────────────────
   if (redFlags.length > 0) {
     return {
       zone: "red",
-      explanation: `You reported emergency warning signs: ${redFlags.join(", ")}. You need immediate medical attention.`,
+      explanation: `You reported emergency warning signs: ${redFlags.join(", ")}. Immediate medical attention is needed.`,
       advice: [
         "Call 911 or go to the emergency room immediately.",
-        "Do not drive yourself — ask someone to take you or call an ambulance.",
+        "Do not drive yourself. Ask someone to take you or call an ambulance.",
         "Stay calm and do not eat or drink anything.",
         "If alone, unlock your door and call for help.",
       ],
     };
   }
 
-  if (pain >= 8 && movement === "no") {
-    reasons.push(`severe pain (${pain}/10) with no movement`);
+  // Severe pain + completely unable to move → red (regardless of age)
+  if (pain >= 9 && movement === "no" && hasBodyPartConcern) {
+    reasons.push(
+      `severe pain (${pain}/10) with no movement and other concerning symptoms`,
+    );
   }
 
   if (bodyPart === "chest" && chestTight && painSpreading && painSudden) {
@@ -88,7 +105,7 @@ export function calculateTriage(input: TriageInput): TriageResult {
   if (reasons.length > 0) {
     return {
       zone: "red",
-      explanation: `Based on your answers, you need emergency care. Reasons: ${reasons.join("; ")}.`,
+      explanation: `Based on your answers, immediate medical attention is needed. Reasons: ${reasons.join("; ")}.`,
       advice: [
         "Go to the emergency room right away.",
         "Call 911 if you cannot get there on your own.",
@@ -98,28 +115,43 @@ export function calculateTriage(input: TriageInput): TriageResult {
     };
   }
 
-  // YELLOW ZONE checks
-  // Pain alone only triggers Yellow if high (>=8) or combined with another concern.
-  // Mild/moderate pain with no other issues and no specific cause = Green.
-  const hasOtherConcern =
-    movement === "little" ||
-    movement === "no" ||
-    swellingBruising ||
+  // ── YELLOW ZONE ──────────────────────────────────────────────────────────
+  // Yellow requires pain PLUS at least one other real concern.
+  // High pain alone (with no body-part symptoms, full movement, normal vitals) = Green.
+  const hasVitalConcern =
     vitals.temperature === "temp_high_fever" ||
-    vitals.temperature === "temp_low_fever" ||
     vitals.heartRate === "hr_fast" ||
     vitals.heartRate === "hr_slow" ||
     vitals.bloodPressure === "bp_high";
 
+  const hasMovementLimitation = movement === "little" || movement === "no";
+
+  // True if there is at least one concrete concern beyond pain level alone
+  const hasConcurrentConcern =
+    hasBodyPartConcern ||
+    hasMovementLimitation ||
+    swellingBruising ||
+    hasVitalConcern ||
+    vitals.temperature === "temp_low_fever" ||
+    ((hasHeartCondition || hasDiabetes) && pain >= 4);
+
   const yellowReasons: string[] = [];
 
-  // Pain triggers Yellow only if >= 8, or if 5-7 combined with another concern
-  if (pain >= 8) yellowReasons.push(`high pain (${pain}/10)`);
-  else if (pain >= 5 && hasOtherConcern)
+  // Pain 8+ AND at least one other concern
+  if (pain >= 8 && hasConcurrentConcern) {
+    yellowReasons.push(`high pain (${pain}/10) with other concerns`);
+  }
+  // Moderate pain (5–7) AND multiple concerns
+  else if (pain >= 5 && hasConcurrentConcern) {
     yellowReasons.push(`moderate to high pain (${pain}/10)`);
+  }
 
-  if (movement === "little") yellowReasons.push("limited movement");
-  if (movement === "no" && pain < 8) yellowReasons.push("no movement");
+  if (hasMovementLimitation && hasConcurrentConcern) {
+    if (movement === "little") yellowReasons.push("limited movement");
+    else if (movement === "no")
+      yellowReasons.push("significant movement limitation");
+  }
+
   if (vitals.temperature === "temp_high_fever")
     yellowReasons.push("high fever");
   if (vitals.heartRate === "hr_fast") yellowReasons.push("fast heart rate");
@@ -133,30 +165,52 @@ export function calculateTriage(input: TriageInput): TriageResult {
   if (swellingBruising && pain >= 5)
     yellowReasons.push("swelling or bruising with significant pain");
 
-  if (yellowReasons.length > 0) {
+  // Deduplicate reasons
+  const uniqueYellowReasons = [...new Set(yellowReasons)];
+
+  if (uniqueYellowReasons.length > 0) {
+    // NOTE: Elderly patients are NOT automatically bumped to Red from Yellow.
+    // Yellow is still appropriate for elderly when that is the best option.
+    // Only Green is bumped to Yellow for elderly.
+    const elderlyNote = isElderly
+      ? " As an older adult, it is a good idea to get checked sooner rather than later, as older adults can experience pain differently."
+      : "";
     return {
       zone: "yellow",
-      explanation: `Your symptoms suggest you need medical attention and evaluation soon. Reasons: ${yellowReasons.join("; ")}.`,
+      explanation: `Your symptoms suggest it would be helpful to get checked soon. Reasons: ${uniqueYellowReasons.join("; ")}.${elderlyNote}`,
       advice: [
-        "Go to a walk-in clinic or urgent care today.",
-        "If you cannot get to a clinic, seek medical evaluation.",
+        "Consider a walk-in clinic or virtual care.",
+        "A pharmacist can also help assess whether you need further care.",
+        "You may also book an appointment with your family doctor if you feel that is right for you.",
         "Watch for any worsening symptoms.",
-        "Take over-the-counter pain relief if needed and if safe for you.",
-        "Do not ignore these symptoms.",
       ],
     };
   }
 
-  // GREEN ZONE
+  // ── GREEN ZONE ───────────────────────────────────────────────────────────
+  // Elderly bump: Green -> Yellow (gentle, not alarming)
+  if (isElderly) {
+    return {
+      zone: "yellow",
+      explanation: `Your symptoms appear manageable. As an older adult, it can be helpful to check in with a care provider, since older adults often experience pain a little differently. Pain level: ${pain}/10.`,
+      advice: [
+        "Consider a walk-in clinic or virtual care.",
+        "A pharmacist can also give you guidance.",
+        "Rest and monitor your symptoms closely.",
+        "If symptoms get worse, seek medical evaluation.",
+      ],
+    };
+  }
+
   return {
     zone: "green",
-    explanation: `Your symptoms appear manageable at home right now. Pain level: ${pain}/10. You can monitor your symptoms and try self-care.`,
+    explanation: `Your symptoms appear manageable at home right now. Pain level: ${pain}/10. You answered no to the specific symptom questions, which suggests no immediate concerns beyond the pain itself.`,
     advice: [
       "Rest and take it easy.",
-      "Use ice or heat on the sore area (15-20 minutes at a time).",
+      "Use ice or heat on the sore area (15 to 20 minutes at a time).",
       "Take over-the-counter pain relief if needed.",
       "Stay hydrated and eat well.",
-      "If symptoms get worse or do not improve in 2 days, seek medical attention.",
+      "If symptoms get worse or do not improve in 2 days, consider seeing a care provider.",
     ],
   };
 }

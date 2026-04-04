@@ -61,19 +61,19 @@ export function BasicInfoPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <ProgressStepper currentStep={2} />
       <div className="px-5 pb-8 max-w-xl mx-auto w-full">
-        <h1 className="text-2xl font-extrabold text-foreground mt-6 mb-4 text-center">
+        <h1 className="text-2xl font-extrabold text-foreground mt-6 mb-5 text-center">
           {t(lang, "page_basic_info")}
         </h1>
 
         {step === 0 && (
           <QuestionCard question={t(lang, "age_question")} lang={lang}>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               {ageRanges.map((r) => (
                 <button
                   type="button"
                   key={r.key}
                   onClick={() => selectAge(r.key)}
-                  className="h-14 rounded-xl bg-secondary border border-border text-foreground font-semibold text-sm hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all active:scale-95"
+                  className="h-16 rounded-2xl bg-secondary border border-border text-foreground font-semibold text-base hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all active:scale-95"
                 >
                   {r.label}
                 </button>
@@ -84,13 +84,13 @@ export function BasicInfoPage() {
 
         {step === 1 && (
           <QuestionCard question={t(lang, "gender_question")} lang={lang}>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               {genders.map((g) => (
                 <button
                   type="button"
                   key={g.key}
                   onClick={() => selectGender(g.key)}
-                  className="h-14 rounded-xl bg-secondary border border-border text-foreground font-semibold hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all active:scale-95"
+                  className="h-16 rounded-2xl bg-secondary border border-border text-foreground font-semibold text-base hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all active:scale-95"
                 >
                   {g.label}
                 </button>
@@ -104,21 +104,21 @@ export function BasicInfoPage() {
             <button
               type="button"
               onClick={detectLocation}
-              className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-semibold mb-3 hover:bg-primary/90 transition-all active:scale-95"
+              className="w-full h-14 rounded-2xl bg-primary text-primary-foreground font-semibold text-base mb-4 hover:bg-primary/90 transition-all active:scale-95"
             >
-              📍 {t(lang, "location_detect")}
+              {t(lang, "location_detect")}
             </button>
             <input
               type="text"
               value={locationText}
               onChange={(e) => setLocationText(e.target.value)}
               placeholder={t(lang, "location_placeholder")}
-              className="w-full border border-border rounded-xl px-4 py-3 text-foreground bg-background focus:outline-none focus:ring-2 focus:ring-primary mb-3 text-sm"
+              className="w-full border border-border rounded-2xl px-4 py-4 text-foreground bg-background focus:outline-none focus:ring-2 focus:ring-primary mb-4 text-base"
             />
             <button
               type="button"
               onClick={submitLocation}
-              className="w-full h-14 rounded-full bg-foreground text-background font-bold hover:bg-foreground/90 transition-all active:scale-95"
+              className="w-full h-16 rounded-full bg-foreground text-background font-bold text-base hover:bg-foreground/90 transition-all active:scale-95"
             >
               {t(lang, "continue_btn")}
             </button>

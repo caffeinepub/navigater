@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { LiveClock } from "../components/LiveClock";
 import { ProgressStepper } from "../components/ProgressStepper";
+import { TTSButton } from "../components/TTSButton";
 import { ZoneBadge } from "../components/ZoneBadge";
 import { useTriage } from "../context/TriageContext";
 import { t } from "../translations";
@@ -19,39 +20,6 @@ export function ResultPage() {
   const hour = new Date().getHours();
   const clinicOpen = hour >= 8 && hour < 20;
 
-  const allMapsLinks = [
-    {
-      label: t(lang, "find_er"),
-      url: "https://www.google.com/maps/search/emergency+room+near+me",
-      className: "bg-red-50 border-red-200 text-red-700 hover:bg-red-100",
-      zones: ["red", "yellow", "green"],
-    },
-    {
-      label: t(lang, "find_clinic"),
-      url: "https://www.google.com/maps/search/walk-in+clinic+near+me",
-      className:
-        "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100",
-      zones: ["yellow", "green"],
-    },
-    {
-      label: t(lang, "find_pharmacy"),
-      url: "https://www.google.com/maps/search/pharmacy+near+me",
-      className:
-        "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100",
-      zones: ["yellow", "green"],
-    },
-  ];
-
-  // For yellow: show clinic + pharmacy first, then ER
-  const mapsLinks =
-    result.zone === "yellow"
-      ? [
-          allMapsLinks[1], // clinic
-          allMapsLinks[2], // pharmacy
-          allMapsLinks[0], // er
-        ]
-      : allMapsLinks.filter((l) => l.zones.includes(result.zone));
-
   const zoneLabelKey =
     result.zone === "red"
       ? "zone_red"
@@ -59,13 +27,34 @@ export function ResultPage() {
         ? "zone_yellow"
         : "zone_green";
 
+  const zoneMeaning =
+    result.zone === "red"
+      ? t(lang, "zone_red_meaning")
+      : result.zone === "yellow"
+        ? t(lang, "zone_yellow_meaning")
+        : t(lang, "zone_green_meaning");
+
+  const pageTexts = [
+    t(lang, "page_result"),
+    t(lang, zoneLabelKey),
+    t(lang, "result_why"),
+    result.explanation,
+    t(lang, "zone_means_title"),
+    zoneMeaning,
+    t(lang, "care_options_title"),
+  ];
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <ProgressStepper currentStep={5} />
       <div className="px-5 pb-10 max-w-xl mx-auto w-full">
-        <h1 className="text-2xl font-extrabold text-foreground mt-6 mb-5 text-center">
-          {t(lang, "page_result")}
-        </h1>
+        {/* TTS at very top, then title */}
+        <div className="mt-6 mb-5">
+          <TTSButton texts={pageTexts} lang={lang} className="mb-3" />
+          <h1 className="text-2xl font-extrabold text-foreground">
+            {t(lang, "page_result")}
+          </h1>
+        </div>
 
         {/* Zone Badge */}
         <div className="flex flex-col items-center mb-6">
@@ -74,14 +63,14 @@ export function ResultPage() {
 
         {/* Red Zone emergency CTA */}
         {result.zone === "red" && (
-          <div className="bg-red-600 text-white rounded-2xl p-5 mb-4 text-center shadow-lg">
+          <div className="bg-red-600 text-white rounded-2xl p-6 mb-5 text-center shadow-lg">
             <div className="font-extrabold text-xl mb-1">
               {t(lang, "red_tips_title")}
             </div>
-            <div className="text-sm mb-4 opacity-90">{t(lang, "red_tips")}</div>
+            <div className="text-sm mb-5 opacity-90">{t(lang, "red_tips")}</div>
             <a
               href="tel:911"
-              className="inline-flex items-center gap-2 bg-white text-red-600 font-extrabold px-8 py-3 rounded-full text-lg shadow-md hover:bg-red-50 transition-all active:scale-95"
+              className="inline-flex items-center gap-2 bg-white text-red-600 font-extrabold px-8 py-4 rounded-full text-lg shadow-md hover:bg-red-50 transition-all active:scale-95"
               data-ocid="result.emergency.button"
             >
               {t(lang, "emergency_call")}
@@ -89,205 +78,231 @@ export function ResultPage() {
           </div>
         )}
 
-        {/* Why this zone */}
-        <div className="bg-card rounded-2xl shadow-card border border-border/50 p-5 mb-4">
-          <h3 className="font-bold text-foreground mb-2">
-            {t(lang, "result_why")}
+        {/* PART 1: Why you ended up in this zone */}
+        <div className="bg-card rounded-2xl shadow-card border border-border/50 p-6 mb-5">
+          <h3 className="font-bold text-foreground mb-3 text-base">
+            {t(lang, "result_why_zone")}
           </h3>
-          <p className="text-sm text-muted-foreground leading-relaxed">
+          <p className="text-base text-muted-foreground leading-relaxed">
             {result.explanation}
           </p>
         </div>
 
-        {/* Zone callout boxes */}
-        {result.zone === "red" && (
-          <div className="bg-red-50 border-l-4 border-red-500 rounded-2xl p-5 mb-4">
-            <div className="mb-2">
-              <span className="font-bold text-red-700 text-base">
-                Emergency Care Required
-              </span>
-            </div>
-            <p className="text-sm text-red-800 leading-relaxed">
-              Chest pain plus trouble breathing may require urgent tests that
-              cannot be handled at home.{" "}
-              <strong>
-                Do not wait — go to the emergency room immediately.
-              </strong>
-            </p>
-          </div>
-        )}
-        {result.zone === "yellow" && (
-          <div className="bg-amber-50 border-l-4 border-amber-500 rounded-2xl p-5 mb-4">
-            <div className="mb-2">
-              <span className="font-bold text-amber-700 text-base">
-                Urgent Care Needed
-              </span>
-            </div>
-            <p className="text-sm text-amber-800 leading-relaxed">
-              Your symptoms need medical attention and evaluation soon. A
-              walk-in clinic or pharmacy may be able to help.{" "}
-              <strong>
-                Medical attention and evaluation is needed — do not wait too
-                long.
-              </strong>
-            </p>
-          </div>
-        )}
-        {result.zone === "green" && (
-          <div className="bg-emerald-50 border-l-4 border-emerald-500 rounded-2xl p-5 mb-4">
-            <div className="mb-2">
-              <span className="font-bold text-emerald-700 text-base">
-                Self-Care Appropriate
-              </span>
-            </div>
-            <p className="text-sm text-emerald-800 leading-relaxed">
-              Self-care is appropriate right now.{" "}
-              <strong>
-                Rest, monitor your symptoms, and seek medical attention if
-                things get worse.
-              </strong>
-            </p>
-          </div>
-        )}
-
-        {/* Time-aware care guidance */}
-        <div className="bg-card rounded-2xl shadow-card border border-border/50 p-5 mb-4">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold text-foreground">
-                {clinicOpen ? t(lang, "clinic_open") : t(lang, "after_hours")}
-              </p>
-            </div>
-            <LiveClock />
-          </div>
-          <h3 className="font-bold text-foreground mb-3">
-            {t(lang, "result_care")}
+        {/* PART 2: What this zone means */}
+        <div
+          className={`rounded-2xl border p-6 mb-5 ${
+            result.zone === "red"
+              ? "bg-red-50 border-red-200"
+              : result.zone === "yellow"
+                ? "bg-amber-50 border-amber-200"
+                : "bg-emerald-50 border-emerald-200"
+          }`}
+        >
+          <h3
+            className={`font-bold text-base mb-3 ${
+              result.zone === "red"
+                ? "text-red-800"
+                : result.zone === "yellow"
+                  ? "text-amber-800"
+                  : "text-emerald-800"
+            }`}
+          >
+            {t(lang, "zone_means_title")}
           </h3>
+          <p
+            className={`text-base leading-relaxed ${
+              result.zone === "red"
+                ? "text-red-700"
+                : result.zone === "yellow"
+                  ? "text-amber-700"
+                  : "text-emerald-700"
+            }`}
+          >
+            {zoneMeaning}
+          </p>
+        </div>
 
-          {/* Red zone: prominent combined ER card */}
-          {result.zone === "red" ? (
-            <div className="rounded-xl border-2 border-red-300 bg-red-50 overflow-hidden">
-              <div className="bg-red-600 text-white px-4 py-3 flex items-center gap-2">
-                <span className="font-extrabold text-base tracking-wide">
-                  Emergency Room
-                </span>
+        {/* Time-aware header */}
+        <div className="flex items-center justify-between gap-2 mb-3 px-1">
+          <p className="text-sm font-semibold text-foreground">
+            {clinicOpen ? t(lang, "clinic_open") : t(lang, "after_hours")}
+          </p>
+          <LiveClock />
+        </div>
+
+        {/* PART 3: Care options to consider */}
+
+        {/* GREEN ZONE care options */}
+        {result.zone === "green" && (
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 mb-5">
+            <h3 className="font-bold text-emerald-800 text-lg mb-3">
+              {t(lang, "care_options_title")}
+            </h3>
+            <p className="text-base text-emerald-700 leading-relaxed mb-5">
+              {t(lang, "green_selfcare_msg")}
+            </p>
+            <div className="border-t border-emerald-200 pt-5">
+              <p className="text-base text-emerald-700 mb-4">
+                {t(lang, "green_pharmacy_optional")}
+              </p>
+              <a
+                href="https://www.google.com/maps/search/pharmacy+near+me"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-ocid="result.green_pharmacy.button"
+                className="flex items-center justify-between w-full rounded-2xl bg-emerald-600 text-white font-semibold text-base py-4 px-5 hover:bg-emerald-700 transition-all active:scale-95 shadow-sm"
+              >
+                <span>{t(lang, "find_pharmacy")}</span>
+                <span className="text-white/70">&#8594;</span>
+              </a>
+            </div>
+          </div>
+        )}
+
+        {/* YELLOW ZONE care options */}
+        {result.zone === "yellow" && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-5">
+            <h3 className="font-bold text-amber-800 text-lg mb-2">
+              {t(lang, "care_options_title")}
+            </h3>
+            <p className="text-base text-amber-700 mb-5">
+              {t(lang, "options_intro")}
+            </p>
+            <div className="flex flex-col gap-4">
+              <div className="bg-white rounded-2xl border border-amber-200 p-5">
+                <div className="font-semibold text-amber-800 text-base mb-2">
+                  {t(lang, "yellow_virtual_care")}
+                </div>
+                <p className="text-sm text-amber-700">
+                  {t(lang, "yellow_virtual_desc")}
+                </p>
               </div>
-              <div className="p-4 flex flex-col gap-3">
+              <div className="bg-white rounded-2xl border border-amber-200 p-5">
+                <div className="font-semibold text-amber-800 text-base mb-2">
+                  {t(lang, "yellow_pharmacy_option")}
+                </div>
+                <p className="text-sm text-amber-700 mb-4">
+                  {t(lang, "yellow_pharmacy_desc")}
+                </p>
                 <a
-                  href="https://www.google.com/maps/search/emergency+room+near+me"
+                  href="https://www.google.com/maps/search/pharmacy+near+me"
                   target="_blank"
                   rel="noopener noreferrer"
-                  data-ocid="result.find_er.button"
-                  className="flex items-center justify-center gap-2 w-full rounded-xl bg-red-600 text-white font-extrabold text-base py-4 shadow-md hover:bg-red-700 transition-all active:scale-95"
+                  data-ocid="result.yellow_pharmacy.button"
+                  className="flex items-center justify-between w-full rounded-xl bg-amber-600 text-white font-semibold text-sm py-3 px-4 hover:bg-amber-700 transition-all active:scale-95"
                 >
-                  Find Nearest ER
+                  <span>{t(lang, "find_pharmacy")}</span>
+                  <span className="text-white/70">&#8594;</span>
                 </a>
+              </div>
+              <div className="bg-white rounded-2xl border border-amber-200 p-5">
+                <div className="font-semibold text-amber-800 text-base mb-2">
+                  {t(lang, "yellow_walkin_option")}
+                </div>
+                <p className="text-sm text-amber-700 mb-4">
+                  {t(lang, "yellow_walkin_desc")}
+                </p>
                 <a
-                  href="https://www.edwaittimes.ca/"
+                  href="https://www.google.com/maps/search/walk-in+clinic+near+me"
                   target="_blank"
                   rel="noopener noreferrer"
-                  data-ocid="result.er_wait.button"
-                  className="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-red-500 bg-white text-red-600 font-bold text-base py-4 hover:bg-red-50 transition-all active:scale-95"
+                  data-ocid="result.yellow_walkin.button"
+                  className="flex items-center justify-between w-full rounded-xl bg-amber-600 text-white font-semibold text-sm py-3 px-4 hover:bg-amber-700 transition-all active:scale-95"
                 >
-                  <span>Check ER Wait Times</span>
-                  <span className="flex items-center gap-1 ml-1">
+                  <span>{t(lang, "find_clinic")}</span>
+                  <span className="text-white/70">&#8594;</span>
+                </a>
+              </div>
+              <div className="bg-white rounded-2xl border border-amber-200 p-5">
+                <div className="font-semibold text-amber-800 text-base mb-2">
+                  {t(lang, "yellow_family_doc")}
+                </div>
+                <p className="text-sm text-amber-700">
+                  {t(lang, "yellow_family_doc_desc")}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* RED ZONE care options */}
+        {result.zone === "red" && (
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-6 mb-5">
+            <h3 className="font-bold text-red-800 text-lg mb-2">
+              {t(lang, "care_options_title")}
+            </h3>
+            <p className="text-base text-red-700 mb-5">
+              {t(lang, "options_intro")}
+            </p>
+            <div className="flex flex-col gap-4">
+              <div className="bg-white rounded-2xl border border-red-200 p-5">
+                <div className="font-semibold text-red-800 text-base mb-2">
+                  {t(lang, "red_urgent_care")}
+                </div>
+                <p className="text-sm text-red-700 mb-4">
+                  {t(lang, "red_urgent_desc")}
+                </p>
+                <a
+                  href="https://www.google.com/maps/search/urgent+care+near+me"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-ocid="result.urgent_care.button"
+                  className="flex items-center justify-between w-full rounded-xl bg-red-600 text-white font-semibold text-sm py-3 px-4 hover:bg-red-700 transition-all active:scale-95"
+                >
+                  <span>{t(lang, "red_urgent_care")}</span>
+                  <span className="text-white/70">&#8594;</span>
+                </a>
+              </div>
+              <div className="rounded-2xl border-2 border-red-300 bg-white overflow-hidden">
+                <div className="bg-red-600 text-white px-5 py-4 flex items-center justify-between">
+                  <span className="font-extrabold text-base tracking-wide">
+                    {t(lang, "red_er_option")}
+                  </span>
+                  <span className="flex items-center gap-1">
                     <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-300 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-green-400" />
                     </span>
-                    <span className="text-xs font-semibold text-green-600">
+                    <span className="text-xs font-semibold text-green-200">
                       Live
                     </span>
                   </span>
-                </a>
-              </div>
-              <p className="text-xs text-center text-muted-foreground pb-3">
-                Wait times via{" "}
-                <a
-                  href="https://www.edwaittimes.ca/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline hover:text-primary transition-colors"
-                >
-                  edwaittimes.ca
-                </a>
-              </p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {mapsLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-ocid="result.maps.link"
-                  className={`flex items-center gap-3 h-13 rounded-xl border px-4 py-3 font-semibold text-sm transition-all ${link.className}`}
-                >
-                  <span>{link.label}</span>
-                  <span className="ml-auto text-xs opacity-60">&#8594;</span>
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Education section */}
-        <div className="bg-card rounded-2xl shadow-card border border-border/50 p-5 mb-4">
-          {result.zone === "green" && (
-            <>
-              <h3 className="font-bold text-emerald-700 mb-2">
-                {t(lang, "green_tips_title")}
-              </h3>
-              <p className="text-sm text-muted-foreground mb-3">
-                {t(lang, "green_tips")}
-              </p>
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-                <p className="text-xs text-amber-700">
-                  {t(lang, "green_escalate")}
+                </div>
+                <div className="p-5 flex flex-col gap-3">
+                  <a
+                    href="https://www.google.com/maps/search/emergency+room+near+me"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-ocid="result.find_er.button"
+                    className="flex items-center justify-center gap-2 w-full rounded-xl bg-red-600 text-white font-extrabold text-base py-4 shadow-md hover:bg-red-700 transition-all active:scale-95"
+                  >
+                    {t(lang, "find_er")}
+                  </a>
+                  <a
+                    href="https://www.edwaittimes.ca/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-ocid="result.er_wait.button"
+                    className="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-red-500 bg-white text-red-600 font-bold text-base py-4 hover:bg-red-50 transition-all active:scale-95"
+                  >
+                    <span>Check ER Wait Times</span>
+                  </a>
+                </div>
+                <p className="text-xs text-center text-muted-foreground pb-3">
+                  Wait times via{" "}
+                  <a
+                    href="https://www.edwaittimes.ca/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-primary transition-colors"
+                  >
+                    edwaittimes.ca
+                  </a>
                 </p>
               </div>
-            </>
-          )}
-          {result.zone === "yellow" && (
-            <>
-              <h3 className="font-bold text-amber-700 mb-2">
-                {t(lang, "yellow_tips_title")}
-              </h3>
-              <p className="text-sm text-muted-foreground mb-3">
-                {t(lang, "yellow_tips")}
-              </p>
-              <div className="bg-red-50 border border-red-200 rounded-xl p-3">
-                <p className="text-xs text-red-600">
-                  {t(lang, "yellow_escalate")}
-                </p>
-              </div>
-            </>
-          )}
-          {result.zone === "red" && (
-            <>
-              <h3 className="font-bold text-red-700 mb-2">
-                {t(lang, "red_tips_title")}
-              </h3>
-              <p className="text-sm text-muted-foreground mb-3">
-                {t(lang, "red_tips")}
-              </p>
-            </>
-          )}
-          {result.advice.length > 0 && (
-            <ul className="mt-3 space-y-2">
-              {result.advice.map((item) => (
-                <li
-                  key={item}
-                  className="text-xs text-muted-foreground flex gap-2 items-start"
-                >
-                  <span className="text-primary font-bold mt-0.5">&#8226;</span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
 
         <button
           type="button"
@@ -296,21 +311,14 @@ export function ResultPage() {
             resetSession();
             navigate("/");
           }}
-          className="w-full h-14 rounded-full bg-foreground text-background font-bold text-base hover:bg-foreground/90 transition-all active:scale-95 shadow-md"
+          className="w-full h-16 rounded-full bg-foreground text-background font-bold text-base hover:bg-foreground/90 transition-all active:scale-95 shadow-md mt-2"
         >
           {t(lang, "start_over")}
         </button>
 
         <p className="text-center text-xs text-muted-foreground mt-6">
-          &copy; {new Date().getFullYear()}. Built with love using{" "}
-          <a
-            href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(typeof window !== "undefined" ? window.location.hostname : "")}`}
-            className="underline hover:text-primary"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            caffeine.ai
-          </a>
+          &copy; {new Date().getFullYear()} navigatER. This app does not
+          diagnose health problems. It only helps guide you to the right care.
         </p>
       </div>
     </div>

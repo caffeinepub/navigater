@@ -5,6 +5,8 @@ import { BodySelectPage } from "./pages/BodySelectPage";
 import { LandingPage } from "./pages/LandingPage";
 import { MedicalHistoryPage } from "./pages/MedicalHistoryPage";
 import { ResultPage } from "./pages/ResultPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { SymptomDescriptionPage } from "./pages/SymptomDescriptionPage";
 import { SymptomsPage } from "./pages/SymptomsPage";
 import { VitalsPage } from "./pages/VitalsPage";
 
@@ -20,8 +22,13 @@ function AppRoutes() {
         <Route path="/medical-history" element={<MedicalHistoryPage />} />
         <Route path="/vitals" element={<VitalsPage />} />
         <Route path="/body-select" element={<BodySelectPage />} />
+        <Route
+          path="/symptom-description"
+          element={<SymptomDescriptionPage />}
+        />
         <Route path="/symptoms/:bodyPart" element={<SymptomsPage />} />
         <Route path="/result" element={<ResultPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
       </Routes>
     </div>
   );

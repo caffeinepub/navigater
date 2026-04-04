@@ -213,15 +213,8 @@ export function LandingPage() {
             </div>
 
             <p className="text-center text-xs text-muted-foreground mt-6">
-              © {new Date().getFullYear()}. Built with love using{" "}
-              <a
-                href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(typeof window !== "undefined" ? window.location.hostname : "")}`}
-                className="underline hover:text-primary"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                caffeine.ai
-              </a>
+              © 2026 navigatER. This app does not diagnose health problems. It
+              only helps guide you to the right care.
             </p>
           </>
         )}
